@@ -1,0 +1,106 @@
+# Dockerfile for building Pocket Up APK
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV ANDROID_SDK_ROOT=/opt/android-sdk
+ENV PATH=${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT}/platform-tools:/opt/java/openjdk/bin:$PATH
+ENV JAVA_HOME=/opt/java/openjdk
+
+# Install dependencies
+RUN apt-get update && apt-get install -y \
+    openjdk-11-jdk \
+    openjdk-11-jdk-headless \
+    unzip \
+    wget \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create Android SDK directory
+RUN mkdir -p ${ANDROID_SDK_ROOT}/cmdline-tools
+
+# Download and setup Android Command-line Tools
+RUN wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip && \
+    unzip -q /tmp/cmdline-tools.zip -d ${ANDROID_SDK_ROOT}/cmdline-tools && \
+    mv ${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools ${ANDROID_SDK_ROOT}/cmdline-tools/latest && \
+    rm /tmp/cmdline-tools.zip
+
+# Install Android SDK components
+RUN yes | sdkmanager "platform-tools" && \
+    yes | sdkmanager "platforms;android-33" && \
+    yes | sdkmanager "build-tools;33.0.2"
+
+# Download and install Corona SDK / Solar2D
+RUN mkdir -p /opt/corona && \
+    wget -q https://github.com/coronalabs/corona/releases/download/2024.3691/CoronaSDK-Linux-2024.3691.tar.gz -O /tmp/corona.tar.gz || \
+    echo "Corona download failed, will use Lua-only build" && \
+    tar -xzf /tmp/corona.tar.gz -C /opt/corona 2>/dev/null || true && \
+    rm -f /tmp/corona.tar.gz
+
+ENV CORONA_PATH=/opt/corona
+ENV PATH=${CORONA_PATH}/bin:$PATH
+
+# Set working directory
+WORKDIR /project
+
+# Copy project files
+COPY . /project/
+
+# Build APK script
+RUN mkdir -p /project/build
+
+RUN cat > /build-apk.sh << 'EOF'
+#!/bin/bash
+set -e
+
+echo "Building Pocket Up APK..."
+echo "========================="
+echo ""
+echo "Android SDK Root: $ANDROID_SDK_ROOT"
+echo "Java Version: $(java -version 2>&1 | head -n 1)"
+echo ""
+
+# Check if Corona SDK is available
+if command -v coronabuilder &> /dev/null; then
+    echo "Using Corona SDK to build APK..."
+    cd /project
+    coronabuilder \
+        --platform android \
+        --app-name "Pocket Up" \
+        --package-name "com.sans3r.pocketup" \
+        --version-code "1" \
+        --version-name "1.0" \
+        --android-sdk "$ANDROID_SDK_ROOT" \
+        --output-dir "/project/build" \
+        /project/
+else
+    echo "Corona SDK not available, attempting Gradle build..."
+    
+    # Alternative: Use Gradle + Android build tools
+    if ! command -v gradle &> /dev/null; then
+        echo "Installing Gradle..."
+        mkdir -p /opt/gradle
+        wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip -O /tmp/gradle.zip
+        unzip -q /tmp/gradle.zip -d /opt/gradle
+        export PATH="/opt/gradle/gradle-8.5/bin:$PATH"
+        rm /tmp/gradle.zip
+    fi
+    
+    echo "Gradle version: $(gradle --version | head -n 1)"
+    
+    # For now, we'll need Corona or a pre-built Gradle project
+    echo ""
+    echo "ERROR: Corona SDK required for APK build"
+    echo "Please ensure Corona/Solar2D is installed or available"
+    exit 1
+fi
+
+echo ""
+echo "Build completed successfully!"
+ls -lh /project/build/
+EOF
+
+RUN chmod +x /build-apk.sh
+
+# Default command
+CMD ["/build-apk.sh"]

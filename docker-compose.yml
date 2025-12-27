@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  pocketup-builder:
+    build:
+      context: .
+      dockerfile: Dockerfile.apk
+    volumes:
+      - ./build:/project/build
+      - ./:/project
+    working_dir: /project
+    command: /build-apk.sh
+    environment:
+      - ANDROID_SDK_ROOT=/opt/android-sdk
+      - PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

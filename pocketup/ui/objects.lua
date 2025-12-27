@@ -1535,7 +1535,7 @@ end
 --AAAAAAAAAAAAAAAAAAA
 --AAAAAAAAAAAAAAAAAAA
 local arrayAllButtonsFunctions = {
-	["back"]={"back","startmenu",{{4,"copy"},{5,"delete"},{6,"rename"},{7,"newGroup"},{8,"newScene"},{9,"options"},{570, "buildApk"}}},
+	["back"]={"back","startmenu",{{4,"copy"},{5,"delete"},{6,"rename"},{7,"newGroup"},{8,"newScene"},{9,"options"},{570, "buildMultiFormat"},{571, "buildApk"}}},
 
 	["copy"]={"copy","copyAll",{{10,"copyAll"}}},
 	["delete"]={"delete","deleteAll",{{10,"deleteAll"}}},
@@ -1544,6 +1544,12 @@ local arrayAllButtonsFunctions = {
 arrayAllButtonsFunctions["startmenu"] = arrayAllButtonsFunctions["back"]
 arrayAllButtonsFunctions["copyAll"] = arrayAllButtonsFunctions["copy"]
 arrayAllButtonsFunctions["deleteAll"] = arrayAllButtonsFunctions["delete"]
+
+functionsMenu["startbuildMultiFormat"] = function()
+	isBackScene="back"
+	groupScene.alpha = 0
+	scene_buildMultiFormat(app.idProject, app.nmProject)
+end
 
 functionsMenu["startbuildApk"] = function()
 	isBackScene="back"

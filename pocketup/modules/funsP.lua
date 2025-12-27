@@ -714,3 +714,223 @@ funsP["добавить видео в объект"] = function(path)
 	io.close(file)
 	--os.remove(system.pathForFile("fileimport.mp3", system.DocumentsDirectory))
 end
+
+-- Multi-format build functions
+funsP["экспортировать проект для html"] = function(id, name, listener)
+	local options = plugins.json.decode(os.read(id..'/options.txt', '*a', system.DocumentsDirectory))
+	options.name = name
+	os.write(plugins.json.encode(options), id..'/options.txt', system.DocumentsDirectory)
+	
+	if utils.isSim or utils.isWin then
+		local zip = require("plugin.zip")
+		
+		local function zipListener(event)
+			if event.isError then
+				print('Error during HTML export')
+			else
+				timer.performWithDelay(20, function()
+					if listener then listener({done="ok"}) end
+				end)
+			end
+		end
+		
+		pcall(function()
+			os.removeFolder(system.pathForFile('', system.TemporaryDirectory), true)
+		end)
+		
+		os.copy_folder(system.pathForFile(id, system.DocumentsDirectory), system.pathForFile('', system.TemporaryDirectory))
+		timer.performWithDelay(100, function()
+			local files = {}
+			local insert_files
+			
+			function insert_files(path, origPath)
+				for file in plugins.lfs.dir(path) do
+					if file ~= "." and file ~= ".." then
+						local filePath = path .. "/" .. file
+						local attr = plugins.lfs.attributes(filePath)
+						if attr.mode == "directory" then
+							insert_files(filePath, origPath == '' and file or origPath .. '/' .. file)
+						else
+							files[#files + 1] = origPath == '' and file or origPath .. '/' .. file
+						end
+					end
+				end
+			end
+			
+			insert_files(system.pathForFile('', system.TemporaryDirectory), '')
+			
+			pcall(function()
+				os.remove(system.pathForFile('export.zip', system.TemporaryDirectory))
+			end)
+			
+			local zipOptions = {
+				zipFile = "export.zip",
+				zipBaseDir = system.TemporaryDirectory,
+				srcBaseDir = system.TemporaryDirectory,
+				srcFiles = files,
+				listener = zipListener
+			}
+			zip.compress(zipOptions)
+		end)
+	else
+		local zipAndroid = require('plugin.zipAndroid')
+		zipAndroid.compress {
+			level = 0,
+			path = system.pathForFile('export.zip', system.DocumentsDirectory),
+			folder = system.pathForFile(id, system.DocumentsDirectory),
+			listener = function(e)
+				if not e.isError then
+					if listener then listener({done="ok"}) end
+				end
+			end
+		}
+	end
+end
+
+funsP["экспортировать проект для ios"] = function(id, name, listener)
+	local options = plugins.json.decode(os.read(id..'/options.txt', '*a', system.DocumentsDirectory))
+	options.name = name
+	os.write(plugins.json.encode(options), id..'/options.txt', system.DocumentsDirectory)
+	
+	-- Similar structure to HTML export
+	if utils.isSim or utils.isWin then
+		local zip = require("plugin.zip")
+		
+		local function zipListener(event)
+			if event.isError then
+				print('Error during iOS export')
+			else
+				timer.performWithDelay(20, function()
+					if listener then listener({done="ok"}) end
+				end)
+			end
+		end
+		
+		pcall(function()
+			os.removeFolder(system.pathForFile('', system.TemporaryDirectory), true)
+		end)
+		
+		os.copy_folder(system.pathForFile(id, system.DocumentsDirectory), system.pathForFile('', system.TemporaryDirectory))
+		timer.performWithDelay(100, function()
+			local files = {}
+			local insert_files
+			
+			function insert_files(path, origPath)
+				for file in plugins.lfs.dir(path) do
+					if file ~= "." and file ~= ".." then
+						local filePath = path .. "/" .. file
+						local attr = plugins.lfs.attributes(filePath)
+						if attr.mode == "directory" then
+							insert_files(filePath, origPath == '' and file or origPath .. '/' .. file)
+						else
+							files[#files + 1] = origPath == '' and file or origPath .. '/' .. file
+						end
+					end
+				end
+			end
+			
+			insert_files(system.pathForFile('', system.TemporaryDirectory), '')
+			
+			pcall(function()
+				os.remove(system.pathForFile('export.zip', system.TemporaryDirectory))
+			end)
+			
+			local zipOptions = {
+				zipFile = "export.zip",
+				zipBaseDir = system.TemporaryDirectory,
+				srcBaseDir = system.TemporaryDirectory,
+				srcFiles = files,
+				listener = zipListener
+			}
+			zip.compress(zipOptions)
+		end)
+	else
+		local zipAndroid = require('plugin.zipAndroid')
+		zipAndroid.compress {
+			level = 0,
+			path = system.pathForFile('export.zip', system.DocumentsDirectory),
+			folder = system.pathForFile(id, system.DocumentsDirectory),
+			listener = function(e)
+				if not e.isError then
+					if listener then listener({done="ok"}) end
+				end
+			end
+		}
+	end
+end
+
+funsP["экспортировать проект для exe"] = function(id, name, listener)
+	local options = plugins.json.decode(os.read(id..'/options.txt', '*a', system.DocumentsDirectory))
+	options.name = name
+	os.write(plugins.json.encode(options), id..'/options.txt', system.DocumentsDirectory)
+	
+	if utils.isSim or utils.isWin then
+		local zip = require("plugin.zip")
+		
+		local function zipListener(event)
+			if event.isError then
+				print('Error during EXE export')
+			else
+				timer.performWithDelay(20, function()
+					if listener then listener({done="ok"}) end
+				end)
+			end
+		end
+		
+		pcall(function()
+			os.removeFolder(system.pathForFile('', system.TemporaryDirectory), true)
+		end)
+		
+		os.copy_folder(system.pathForFile(id, system.DocumentsDirectory), system.pathForFile('', system.TemporaryDirectory))
+		timer.performWithDelay(100, function()
+			local files = {}
+			local insert_files
+			
+			function insert_files(path, origPath)
+				for file in plugins.lfs.dir(path) do
+					if file ~= "." and file ~= ".." then
+						local filePath = path .. "/" .. file
+						local attr = plugins.lfs.attributes(filePath)
+						if attr.mode == "directory" then
+							insert_files(filePath, origPath == '' and file or origPath .. '/' .. file)
+						else
+							files[#files + 1] = origPath == '' and file or origPath .. '/' .. file
+						end
+					end
+				end
+			end
+			
+			insert_files(system.pathForFile('', system.TemporaryDirectory), '')
+			
+			pcall(function()
+				os.remove(system.pathForFile('export.zip', system.TemporaryDirectory))
+			end)
+			
+			local zipOptions = {
+				zipFile = "export.zip",
+				zipBaseDir = system.TemporaryDirectory,
+				srcBaseDir = system.TemporaryDirectory,
+				srcFiles = files,
+				listener = zipListener
+			}
+			zip.compress(zipOptions)
+		end)
+	else
+		local zipAndroid = require('plugin.zipAndroid')
+		zipAndroid.compress {
+			level = 0,
+			path = system.pathForFile('export.zip', system.DocumentsDirectory),
+			folder = system.pathForFile(id, system.DocumentsDirectory),
+			listener = function(e)
+				if not e.isError then
+					if listener then listener({done="ok"}) end
+				end
+			end
+		}
+	end
+end
+
+funsP["получить поддерживаемые платформы"] = function()
+	local multiBuilder = require('plugins.multiBuilder')
+	return multiBuilder.getSupportedPlatforms()
+end
